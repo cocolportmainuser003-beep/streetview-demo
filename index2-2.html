@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>名古屋エリア 炊き出し・相談窓口案内</title>
+    <style>
+        :root {
+            --primary-color: #005bac;
+            --accent-color: #d9534f;
+            --bg-color: #f8f9fa;
+            --text-color: #333333;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px 15px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        .alert-box {
+            background-color: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+
+        /* 曜日フィルター */
+        .filter-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+
+        .filter-btn {
+            background-color: white;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 10px 18px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-grow: 1;
+            max-width: 120px;
+            text-align: center;
+        }
+
+        .filter-btn.active, .filter-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* リストスタイル */
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+            padding: 15px;
+            border-left: 6px solid var(--primary-color);
+        }
+
+        .card.hidden {
+            display: none;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        .day-badge {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .time-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .map-num {
+            background-color: #6c757d;
+            color: white;
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .place-link {
+            display: inline-block;
+            font-size: 1.15rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-decoration: underline;
+            margin: 8px 0;
+            cursor: pointer;
+        }
+
+        .place-link:hover {
+            color: #003d7a;
+        }
+
+        .remarks {
+            background-color: #f1f3f5;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            margin-top: 8px;
+        }
+
+        .tel-link {
+            color: var(--primary-color);
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .important {
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        /* 相談窓口セクション */
+        .section-title {
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 5px;
+            margin-top: 40px;
+            color: var(--primary-color);
+        }
+
+        .contact-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .contact-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .contact-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px 15px;
+            margin-top: 40px;
+            background-color: #e9ecef;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>名古屋エリア 炊き出し・相談案内</h1>
+    <p style="margin:5px 0 0; font-size:0.9rem;">(nagoya-eria) 2026年5月更新版</p>
+</header>
+
+<div class="container">
+    <div class="alert-box">
+        ⚠️ <strong>注意：</strong>時間に余裕をもって炊き出し場へ行くようにしてください。日時や場所などは変更になることがあるためご注意ください。
+    </div>
+
+    <div class="filter-title">🔍 曜日で絞り込む</div>
+    <div class="filter-buttons">
+        <button class="filter-btn active" onclick="filterDay('all')">すべて</button>
+        <button class="filter-btn" onclick="filterDay('月')">月曜日</button>
+        <button class="filter-btn" onclick="filterDay('火')">火曜日</button>
+        <button class="filter-btn" onclick="filterDay('水')">水曜日</button>
+        <button class="filter-btn" onclick="filterDay('木')">木曜日</button>
+        <button class="filter-btn" onclick="filterDay('金')">金曜日</button>
+        <button class="filter-btn" onclick="filterDay('土')">土曜日</button>
+        <button class="filter-btn" onclick="filterDay('日')">日曜日</button>
+    </div>
+
+    <h2 class="section-title">🍴 炊き出しスケジュール</h2>
+    <div id="schedule-list">
+        <!-- 月曜 -->
+        <div class="card" data-day="月">
+            <div class="card-header">
+                <span class="day-badge">月曜日</span>
+                <span class="time-text">18:30</span>
+            </div>
+            <div>
+                <span class="map-num">②</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=若宮大通公園+ゲートボール場" target="_blank" rel="noopener">
+                    ゲートボール場 若宮大通高架下（成田山萬福院正面）
+                </a>
+            </div>
+            <div class="remarks">
+                第5月曜は休みで、代わりに <a class="tel-link" href="https://www.google.com/maps/search/?api=1&query=カトリック福音館" target="_blank" rel="noopener">カトリック福音館（地図右上）</a> にて食品配布
+            </div>
+        </div>
+
+        <!-- 火曜 -->
+        <div class="card" data-day="火">
+            <div class="card-header">
+                <span class="day-badge">火曜日</span>
+                <span class="time-text">19:30</span>
+            </div>
+            <div>
+                <span class="map-num">②</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=若宮大通公園+ゲートボール場" target="_blank" rel="noopener">
+                    ゲートボール場 若宮大通高架下（成田山萬福院正面）
+                </a>
+            </div>
+            <div class="remarks">
+                整理券配布は18:00より
+            </div>
+        </div>
+
+        <!-- 水曜 -->
+        <div class="card" data-day="水">
+            <div class="card-header">
+                <span class="day-badge">水曜日</span>
+                <span class="time-text">16:30</span>
+            </div>
+            <div>
+                <span class="map-num">①</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=中村公園" target="_blank" rel="noopener">
+                    中村公園（競輪場西の公園）
+                </a>
+            </div>
+        </div>
+
+        <div class="card" data-day="水">
+            <div class="card-header">
+                <span class="day-badge">水曜日</span>
+                <span class="time-text">18:00</span>
+            </div>
+            <div>
+                <span class="map-num" style="background:#ced4da; color:#333;">無</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=名古屋市港区九番町3丁目3-3" target="_blank" rel="noopener">
+                    ユニバーサル教会（名古屋市港区）
+                </a>
+            </div>
+            <div class="remarks">
+                住所：名古屋市港区九番町3丁目3-3 1F (TEL: <a class="tel-link" href="tel:09065791661">090-6579-1661</a>)
+            </div>
+        </div>
+
+        <div class="card" data-day="水">
+            <div class="card-header">
+                <span class="day-badge">水曜日</span>
+                <span class="time-text">19:00</span>
+            </div>
+            <div>
+                <span class="map-num">②</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=若宮大通公園+ゲートボール場" target="_blank" rel="noopener">
+                    ゲートボール場 若宮大通高架下（成田山萬福院正面）
+                </a>
+            </div>
+            <div class="remarks">
+                (フードバスケット TEL: <a class="tel-link" href="tel:09073066954">090-7306-6954</a>)
+            </div>
+        </div>
+
+        <!-- 木曜 -->
+        <div class="card" data-day="木">
+            <div class="card-header">
+                <span class="day-badge">木曜日</span>
+                <span class="time-text">19:00</span>
+            </div>
+            <div>
+                <span class="map-num">②</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=若宮大通公園+ゲートボール場" target="_blank" rel="noopener">
+                    ゲートボール場 若宮大通高架下（成田山萬福院正面）
+                </a>
+            </div>
+            <div class="remarks">
+                配食は20:00まで。<strong class="important">生活・医療相談あり</strong><br>
+                散髪あり（第2第4木曜 17:30～18:30、雨天中止）すべて無料
+            </div>
+        </div>
+
+        <!-- 金曜 -->
+        <div class="card" data-day="金">
+            <div class="card-header">
+                <span class="day-badge">金曜日</span>
+                <span class="time-text">16:00</span>
+            </div>
+            <div>
+                <span class="map-num">⑦</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=栄公園" target="_blank" rel="noopener">
+                    栄公園（東海テレビ西）
+                </a>
+            </div>
+            <div class="remarks">
+                限定30食、当日13時50分から番号札配布 (名古屋YWCAスープキッチン)<br>
+                <strong class="important">※毎年8月と年末年始はお休み</strong>
+            </div>
+        </div>
+
+        <div class="card" data-day="金">
+            <div class="card-header">
+                <span class="day-badge">金曜日</span>
+                <span class="time-text">16:30</span>
+            </div>
+            <div>
+                <span class="map-num">①</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=中村公園" target="_blank" rel="noopener">
+                    中村公園（競輪場の西にある公園）
+                </a>
+            </div>
+        </div>
+
+        <div class="card" data-day="金">
+            <div class="card-header">
+                <span class="day-badge">金曜日</span>
+                <span class="time-text">18:00</span>
+            </div>
+            <div>
+                <span class="map-num" style="background:#ced4da; color:#333;">無</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=名古屋市港区九番町3丁目3-3" target="_blank" rel="noopener">
+                    ユニバーサル教会（名古屋市港区）
+                </a>
+            </div>
+            <div class="remarks">
+                住所：名古屋市港区九番町3丁目3-3 1F (TEL: <a class="tel-link" href="tel:09065791661">090-6579-1661</a>)
+            </div>
+        </div>
+
+        <!-- 土曜 -->
+        <div class="card" data-day="土">
+            <div class="card-header">
+                <span class="day-badge">土曜日</span>
+                <span class="time-text">15:30</span>
+            </div>
+            <div>
+                <span class="map-num">⑦</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=栄公園" target="_blank" rel="noopener">
+                    栄公園（東海テレビ西）
+                </a>
+            </div>
+            <div class="remarks">
+                第1・第3土曜のみ 100食限定
+            </div>
+        </div>
+
+        <div class="card" data-day="土">
+            <div class="card-header">
+                <span class="day-badge">土曜日</span>
+                <span class="time-text">16:00</span>
+            </div>
+            <div>
+                <span class="map-num">①</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=中村公園" target="_blank" rel="noopener">
+                    中村公園（競輪場の西にある公園）
+                </a>
+            </div>
+            <div class="remarks">
+                (フードバスケット TEL: <a class="tel-link" href="tel:09073066954">090-7306-6954</a>)
+            </div>
+        </div>
+
+        <div class="card" data-day="土">
+            <div class="card-header">
+                <span class="day-badge">土曜日</span>
+                <span class="time-text">18:00</span>
+            </div>
+            <div>
+                <span class="map-num">②</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=若宮大通公園+ゲートボール場" target="_blank" rel="noopener">
+                    ゲートボール場 若宮大通高架下（成田山萬福院正面）
+                </a>
+            </div>
+            <div class="remarks">
+                第5土曜のみ
+            </div>
+        </div>
+
+        <div class="card" data-day="土">
+            <div class="card-header">
+                <span class="day-badge">土曜日</span>
+                <span class="time-text">19:00</span>
+            </div>
+            <div>
+                <span class="map-num">⑦</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=栄公園" target="_blank" rel="noopener">
+                    栄公園（東海テレビ西）
+                </a>
+            </div>
+            <div class="remarks">
+                第2・第4土曜のみ
+            </div>
+        </div>
+
+        <div class="card" data-day="土">
+            <div class="card-header">
+                <span class="day-badge">土曜日</span>
+                <span class="time-text">19:00</span>
+            </div>
+            <div>
+                <span class="map-num">⑦</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=栄公園" target="_blank" rel="noopener">
+                    栄公園（東海テレビ西）
+                </a>
+            </div>
+            <div class="remarks">
+                第1・第3・第5土曜のみ 100食限定
+            </div>
+        </div>
+
+        <!-- 日曜 -->
+        <div class="card" data-day="日">
+            <div class="card-header">
+                <span class="day-badge">日曜日</span>
+                <span class="time-text">8:30</span>
+            </div>
+            <div>
+                <span class="map-num">②</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=若宮大通公園+ゲートボール場" target="_blank" rel="noopener">
+                    ゲートボール場 若宮大通高架下（成田山萬福院正面）
+                </a>
+            </div>
+        </div>
+
+        <div class="card" data-day="日">
+            <div class="card-header">
+                <span class="day-badge">日曜日</span>
+                <span class="time-text">12:00</span>
+            </div>
+            <div>
+                <span class="map-num">⑤</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=景雲橋" target="_blank" rel="noopener">
+                    景雲橋（県図書館近くの公園）
+                </a>
+            </div>
+        </div>
+
+        <div class="card" data-day="日">
+            <div class="card-header">
+                <span class="day-badge">日曜日</span>
+                <span class="time-text">19:00</span>
+            </div>
+            <div>
+                <span class="map-num">⑦</span>
+                <a class="place-link" href="https://www.google.com/maps/search/?api=1&query=栄公園" target="_blank" rel="noopener">
+                    栄公園（東海テレビ西）
+                </a>
+            </div>
+            <div class="remarks">
+                第2・第4・第5日曜のみ
+            </div>
+        </div>
+    </div>
+
+    <!-- 相談窓口一覧 -->
+    <h2 class="section-title">📞 お困りごとの相談窓口</h2>
+    <div class="alert-box" style="background-color: #e2f0d9; border-left-color: #70ad47;">
+        ※各区役所（福祉事務所）では宿泊の相談、生活保護の申請、医療にかかる相談ができます。
+    </div>
+    
+    <ul class="contact-list">
+        <li class="contact-item">
+            <div class="contact-name">ささしまサポートセンター</div>
+            <div>生活相談：月・金 9:30～12:00 / 水 13:00～15:30</div>
+            <div>TEL: <a class="tel-link" href="tel:0524629325">052-462-9325</a></div>
+        </li>
+        <li class="contact-item">
+            <div class="contact-name">いこいの家</div>
+            <div>生活相談：月～木 11:00～15:00</div>
+        </li>
+        <li class="contact-item">
+            <div class="contact-name">よりそいホットライン (24時間)</div>
+            <div>生活困窮・DVなどの悩み幅広く24時間対応</div>
+            <div>TEL: <a class="tel-link" href="tel:0120279338">0120-279-338</a>（通話料無料）</div>
+        </li>
+        <li class="contact-item">
+            <div class="contact-name">東海生活保護利用支援ネットワーク</div>
+            <div>火・木 13:00～16:00</div>
+            <div>TEL: <a class="tel-link" href="tel:0529119290">052-911-9290</a></div>
+        </li>
+        <li class="contact-item">
+            <div class="contact-name">くらし支える相談センター</div>
+            <div>平日 13:00～17:00</div>
+            <div>TEL: <a class="tel-link" href="tel:0529167702">052-916-7702</a></div>
+        </li>
+        <li class="contact-item">
+            <div class="contact-name">いのちの電話 (365日24時間)</div>
+            <div>生きる力を失いかけている方</div>
+            <div>TEL: <a class="tel-link" href="tel:0529314343">052-931-4343</a></div>
+        </li>
+    </ul>
+</div>
+
+<footer>
+    <p>炊き出し・相談窓口案内サイト</p>
+</footer>
+
+<script>
+    function filterDay(day) {
+        // ボタンのアクティブ状態を変更
+        const buttons = document.querySelectorAll('.filter-btn');
+        buttons.forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+
+        // カードの絞り込み
+        const cards = document.querySelectorAll('.card');
+        cards.forEach(card => {
+            if (day === 'all' || card.getAttribute('data-day') === day) {
+                card.classList.remove('hidden');
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

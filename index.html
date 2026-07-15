@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>MAP_Street View Navigation</title>
+  
+  <!-- LeafletのCSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+
+
+</head>
+<body>
+
+  <!-- 長押しを検知するメインコンテナ -->
+  <div class="app-container" id="long-press-area">
+    
+    <!-- 【上部】炊き出し・目的地検索（白色エリア） -->
+    <div class="section top-section">
+      <div class="section-header">
+        <h2 class="title-text text-dark">🗺️ 炊き出し・目的地検索</h2>
+      </div>
+      
+      <!-- 目的地選択リスト表示エリア -->
+      <div id="places"></div>
+
+      <!-- 地図表示エリア（2つ目のHTMLのLeafletマップ） -->
+      <div id="map"></div>
+
+      <!-- 1枚目の画像を重ねる/確認用の枠（不要ならCSSで非表示にしてください） -->
+      <div class="image-wrapper">
+        <img src="map_search.png" alt="目的地検索結果" class="embedded-image" style="display: none;">
+      </div>
+    </div>
+
+    <!-- 【下部】360° Street View表示（黒色エリア） -->
+    <div class="section bottom-section">
+      <div class="section-header">
+        <h2 class="title-text text-light">📸 360° Street View表示</h2>
+      </div>
+
+      <!-- ストリートビュー表示エリア -->
+      <div id="street">
+        <span>360° Street View表示</span>
+        <!-- ここへ行くボタン -->
+        <button class="control-btn" onclick="startRoute()">ここへ行く</button>
+      </div>
+
+      <!-- 2枚目の画像用の枠（不要ならCSSで非表示にしてください） -->
+      <div class="image-wrapper">
+        <img src="street_view.png" alt="ストリートビュー" class="embedded-image" style="display: none;">
+      </div>
+    </div>
+
+    <!-- 長押しでふわっと浮かび上がる虹色スケルトンボタン -->
+    <a href="https://www.google.com/maps/search/?api=1&query=若宮大通公園+ゲートボール場" 
+       target="_blank" 
+       rel="noopener noreferrer" 
+       class="rainbow-btn" 
+       id="navigation-btn">
+      <span class="btn-content">🗺️ 道案内を開始</span>
+    </a>
+
+    <!-- 長押し中のプログレス視覚エフェクト -->
+    <div class="press-indicator" id="press-indicator"></div>
+  </div>
+
+  <!-- LeafletのJavaScript -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <!-- 外部JavaScript（長押し処理やマップ制御） -->
+  <script src="app.js"></script>
+</body>
+</html>
