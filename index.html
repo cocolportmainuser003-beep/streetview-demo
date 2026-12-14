@@ -1,40 +1,70 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-
-<meta charset="UTF-8">
-
-<title>AI Smart Glass Viewer</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<meta name="description" content="画像・動画から撮影場所の手掛かりを読み取り、地図と公式ストリートビューで候補を確認するGeoFinder。">
+<title>KS-903 GeoFinder World</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
-
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet/dist/leaflet.css">
-
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script defer src="app.js"></script>
 </head>
-
 <body>
-
-<div id="map"></div>
-
-<div id="viewer">
-
-<div id="info">
-AI Smart Glass Viewer
-</div>
-
-</div>
-
-
-<script src="gps.js"></script>
-<script src="camera.js"></script>
-<script src="ai.js"></script>
-<script src="app.js"></script>
-
-
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">KS</div><div><strong>KS-903 GeoFinder</strong><small>WORLD LOCATION INTELLIGENCE</small></div></div>
+  <div class="top-actions"><span class="status-dot"></span><span>端末内解析モード</span><button id="helpBtn" class="ghost">使い方</button></div>
+</header>
+<main class="layout">
+  <section class="workspace">
+    <div class="intro"><div class="eyebrow">IMAGE & VIDEO LOCATION ANALYSIS</div><h1>この場所は、どこ？</h1><p>写真・動画に残るGPS情報、文字、地名の手掛かりを調べ、地図上の候補を確認します。</p></div>
+    <section class="panel upload-panel">
+      <div class="panel-head"><div><span class="step">01</span><h2>画像・動画を読み込む</h2></div><span class="muted">JPG / PNG / WEBP / MP4 / MOV</span></div>
+      <label id="dropzone" class="dropzone" for="fileInput">
+        <input id="fileInput" type="file" accept="image/*,video/*">
+        <div class="upload-icon">＋</div><strong>ファイルを選択、またはここにドロップ</strong><span>画像・動画はこのブラウザ内で処理します。サーバーには送信しません。</span>
+      </label>
+      <div id="previewWrap" class="preview-wrap hidden">
+        <div class="preview-media" id="previewMedia"></div>
+        <div class="preview-meta"><strong id="fileName">—</strong><span id="fileMeta">—</span><button id="clearBtn" class="text-button">削除</button></div>
+      </div>
+      <div id="videoTools" class="video-tools hidden"><label for="videoTime">動画から調べる時点</label><input id="videoTime" type="range" min="0" max="100" value="0"><span id="videoTimeLabel">00:00</span><button id="captureBtn" class="secondary">このフレームを解析</button></div>
+      <div class="actions"><button id="analyzeBtn" class="primary" disabled>画像を解析する <span>→</span></button><button id="myLocationBtn" class="secondary">現在地を地図に表示</button></div>
+      <div id="progress" class="progress hidden"><div class="progress-track"><i id="progressBar"></i></div><span id="progressText">解析準備中…</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><span class="step">02</span><h2>読み取った手掛かり</h2></div><span class="muted">自動抽出結果</span></div>
+      <div class="clue-grid">
+        <div class="clue"><span class="clue-icon">◎</span><div><small>写真のGPS情報</small><strong id="gpsResult">未確認</strong></div></div>
+        <div class="clue"><span class="clue-icon">▤</span><div><small>撮影日時</small><strong id="dateResult">未確認</strong></div></div>
+        <div class="clue"><span class="clue-icon">文</span><div><small>画像内の文字（OCR）</small><strong id="ocrStatus">未解析</strong></div></div>
+      </div>
+      <div class="ocr-box"><label for="ocrText">画像から読み取った文字</label><textarea id="ocrText" rows="4" placeholder="解析後、看板・道路標識・店舗名などが表示されます。読み取り間違いは修正できます。"></textarea><div class="hint">※ OCRは文字を抽出する機能です。文字だけで撮影場所が確定するわけではありません。</div></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><span class="step">03</span><h2>場所の候補を検索</h2></div><span class="muted">地名・住所・施設名</span></div>
+      <div class="search-row"><input id="placeQuery" type="search" placeholder="例：名古屋駅、看板に写った住所、店舗名"><button id="searchBtn" class="primary">候補を検索</button></div>
+      <p class="hint">OCRで読み取った文字を確認・修正して検索できます。候補はOpenStreetMapの地名検索結果です。</p>
+      <div id="results" class="results"><div class="empty">画像を読み込むか、地名・住所を入力して検索してください。</div></div>
+    </section>
+    <section class="panel disclaimer">
+      <strong>解析について</strong>
+      <p>この第1版は、EXIFのGPS・撮影日時、OCRで読める文字、地名検索を組み合わせる補助ツールです。画像全体を世界中のStreet Viewと自動照合するAIモデルはまだ搭載していません。候補の確度を誇張せず、根拠を表示します。</p>
+    </section>
+  </section>
+  <aside class="map-panel">
+    <div class="map-heading"><div><span class="step">MAP</span><h2>候補地点マップ</h2></div><span class="map-status" id="mapStatus">候補待ち</span></div>
+    <div id="map"></div>
+    <div class="map-legend"><span><i class="legend-dot blue"></i>検索候補</span><span><i class="legend-dot green"></i>GPS地点</span></div>
+    <div class="map-links"><a id="googleLink" href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps / Street View ↗</a><a id="mapillaryLink" href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary ↗</a></div>
+    <div class="map-note">地図データ © OpenStreetMap contributors</div>
+  </aside>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="helpDialog"><div class="dialog-head"><h2>GeoFinderの使い方</h2><button id="closeHelp" class="text-button">閉じる</button></div><ol><li>写真または動画を読み込みます。</li><li>「画像を解析する」でGPS・撮影日時・画像内の文字を確認します。</li><li>文字から地名や住所を入力し、「候補を検索」を押します。</li><li>地図の候補を選び、Google Maps / Street Viewで現地画像を確認します。</li></ol><p>GPS情報がない写真は、OCRで読める住所・店名・道路標識などが手掛かりになります。写真だけで場所を断定できない場合があります。</p></dialog>
+<footer>KS-903 GeoFinder World <span>© 2026 KS-903</span></footer>
 </body>
 </html>
