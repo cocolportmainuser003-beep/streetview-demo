@@ -1,149 +1,18 @@
-let map =
-L.map("map")
-.setView(
-[35.1709,136.8815],
-15
-);
-
-
-L.tileLayer(
-"https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-)
-.addTo(map);
-
-
-
-let scene =
-new THREE.Scene();
-
-
-
-let camera =
-new THREE.PerspectiveCamera(
-75,
-window.innerWidth*0.6/window.innerHeight,
-1,
-2000
-);
-
-
-
-let renderer =
-new THREE.WebGLRenderer();
-
-
-
-renderer.setSize(
-window.innerWidth*0.6,
-window.innerHeight
-);
-
-
-document
-.getElementById("viewer")
-.appendChild(renderer.domElement);
-
-
-
-let geo =
-new THREE.SphereGeometry(
-500,
-64,
-40
-);
-
-
-
-geo.scale(-1,1,1);
-
-
-
-let texture =
-new THREE.TextureLoader()
-.load(
-"panorama.jpg"
-);
-
-
-
-let material =
-new THREE.MeshBasicMaterial(
-{
-map:texture
-}
-);
-
-
-
-let sphere =
-new THREE.Mesh(
-geo,
-material
-);
-
-
-
-scene.add(sphere);
-
-
-
-let lon=0;
-let lat=0;
-
-
-
-document.onmousemove=function(e){
-
-if(e.buttons){
-
-lon -= e.movementX*0.1;
-
-lat += e.movementY*0.1;
-
-}
-
-};
-
-
-
-function loop(){
-
-
-requestAnimationFrame(loop);
-
-
-let phi =
-THREE.MathUtils.degToRad(90-lat);
-
-
-let theta =
-THREE.MathUtils.degToRad(lon);
-
-
-
-camera.lookAt(
-
-new THREE.Vector3(
-
-500*Math.sin(phi)*Math.cos(theta),
-
-500*Math.cos(phi),
-
-500*Math.sin(phi)*Math.sin(theta)
-
-)
-
-);
-
-
-
-renderer.render(
-scene,
-camera
-);
-
-
-}
-
-
-loop();
+(()=>{"use strict";
+let currentFile=null,currentImage=null,currentVideo=null,videoUrl=null,map=null,markers=[],gpsMarker=null,lastCoords=null,ocrWorker=null;
+const $=id=>document.getElementById(id);
+const toast=msg=>{const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)};
+const showProgress=(v,msg="")=>{$("progress").classList.toggle("hidden",!v);$("progressText").textContent=msg};
+function initMap(){if(!window.L){setTimeout(initMap,200);return}map=L.map("map",{zoomControl:true}).setView([35.1709,136.8815],5);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map)}
+function clearMarkers(){markers.forEach(m=>map.removeLayer(m));markers=[]}
+function setLinks(lat,lon){$("googleLink").href="https://www.google.com/maps?q="+lat+","+lon+"&layer=c";$("mapillaryLink").href="https://www.mapillary.com/app/?lat="+lat+"&lng="+lon+"&z=17"}
+function addCandidate(item,index){const lat=Number(item.lat),lon=Number(item.lon);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;const marker=L.marker([lat,lon]).addTo(map).bindPopup("<b>"+escapeHtml(item.name||"候補")+"</b><br>"+lat.toFixed(6)+", "+lon.toFixed(6));markers.push(marker);if(index===0){map.setView([lat,lon],15);marker.openPopup();setLinks(lat,lon)}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function showGps(lat,lon){lastCoords={lat,lon};$("gpsResult").textContent=lat.toFixed(6)+", "+lon.toFixed(6);if(gpsMarker)map.removeLayer(gpsMarker);gpsMarker=L.circleMarker([lat,lon],{radius:9,color:"#52d6a1",fillColor:"#52d6a1",fillOpacity:.9}).addTo(map).bindPopup("写真のGPS情報");map.setView([lat,lon],16);setLinks(lat,lon);$("mapStatus").textContent="写真のGPS地点"}
+async function loadFile(file){if(!file)return;if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){toast("画像または動画ファイルを選択してください");return}currentFile=file;currentImage=null;currentVideo=null;$("previewMedia").innerHTML="";$("videoTools").classList.add("hidden");if(videoUrl)URL.revokeObjectURL(videoUrl);$("previewWrap").classList.remove("hidden");$("fileName").textContent=file.name;$("fileMeta").textContent=(file.size/1024/1024).toFixed(2)+" MB";if(file.type.startsWith("image/")){const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt="選択した画像";$("previewMedia").append(img);currentImage=img}else{videoUrl=URL.createObjectURL(file);const v=document.createElement("video");v.src=videoUrl;v.controls=true;v.preload="metadata";$("previewMedia").append(v);currentVideo=v;v.addEventListener("loadedmetadata",()=>{$("videoTime").max=Math.max(0,v.duration);$("videoTime").value=0;updateVideoTime()});$("videoTools").classList.remove("hidden")} $("analyzeBtn").disabled=false;$("gpsResult").textContent="未確認";$("dateResult").textContent="未確認";$("ocrStatus").textContent="未解析";$("ocrText").value="";$("results").innerHTML='<div class="empty">解析を開始してください。</div>'}
+function updateVideoTime(){if(!currentVideo)return;const s=Number($("videoTime").value);$("videoTimeLabel").textContent=new Date(s*1000).toISOString().slice(14,19);currentVideo.currentTime=s}
+function captureVideoFrame(){if(!currentVideo)return null;const c=document.createElement("canvas");c.width=currentVideo.videoWidth;c.height=currentVideo.videoHeight;c.getContext("2d").drawImage(currentVideo,0,0);const img=new Image();img.src=c.toDataURL("image/jpeg",.92);currentImage=img;return new Promise(resolve=>img.onload=()=>resolve(img))}
+async function analyze(){if(!currentFile)return;showProgress(true,"メタデータを確認しています…");$("analyzeBtn").disabled=true;try{if(currentFile.type.startsWith("image/")&&window.exifr){const meta=await exifr.parse(currentFile);if(meta){if(Number.isFinite(meta.latitude)&&Number.isFinite(meta.longitude)){showGps(meta.latitude,meta.longitude)}else $("gpsResult").textContent="GPS情報なし";const dt=meta.DateTimeOriginal||meta.CreateDate;if(dt)$("dateResult").textContent=new Date(dt).toLocaleString("ja-JP");else $("dateResult").textContent="記録なし"}else $("gpsResult").textContent="EXIF情報なし"}else{$("gpsResult").textContent="動画のGPS解析は未対応";$("dateResult").textContent="動画ファイル"}if(!currentImage&&currentVideo)await captureVideoFrame();if(currentImage&&window.Tesseract){showProgress(true,"画像内の文字を読み取っています…");const result=await Tesseract.recognize(currentImage,"eng+jpn",{logger:m=>{if(m.status==="recognizing text"){$("progressBar").style.width=Math.round((m.progress||0)*100)+"%";$("progressText").textContent="OCR解析中 "+Math.round((m.progress||0)*100)+"%"}}});const text=(result.data.text||"").trim();$("ocrText").value=text;$("ocrStatus").textContent=text?"文字を検出":"文字を検出できません";}else $("ocrStatus").textContent="OCRライブラリ未読込";showProgress(false);toast("解析が完了しました。読み取った文字を確認してください。")}catch(e){console.error(e);showProgress(false);toast("解析中にエラーが発生しました。画像形式を確認してください")}finally{$("analyzeBtn").disabled=false}}
+async function searchPlaces(){const q=$("placeQuery").value.trim();if(!q){toast("地名・住所・施設名を入力してください");return}$("searchBtn").disabled=true;$("results").innerHTML='<div class="empty">候補を検索しています…</div>';try{const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&q="+encodeURIComponent(q);const res=await fetch(url,{headers:{"Accept-Language":"ja,en"}});if(!res.ok)throw Error("search failed");const data=await res.json();clearMarkers();if(!data.length){$("results").innerHTML='<div class="empty">候補が見つかりません。OCRの文字を修正するか、住所・市区町村名を追加してください。</div>';$("mapStatus").textContent="候補なし";return}$("results").innerHTML="";data.forEach((item,i)=>{const row=document.createElement("div");row.className="result";row.innerHTML='<div class="result-main"><strong>'+escapeHtml(item.name||item.display_name.split(",")[0])+'</strong><small>'+escapeHtml(item.display_name)+'</small></div><button type="button">地図で確認</button>';$("results").append(row);row.querySelector("button").addEventListener("click",()=>{map.setView([Number(item.lat),Number(item.lon)],17);markers[i].openPopup();setLinks(item.lat,item.lon)});addCandidate(item,i)});$("mapStatus").textContent=data.length+"件の候補";toast(data.length+"件の候補が見つかりました")}catch(e){console.error(e);$("results").innerHTML='<div class="empty">検索できませんでした。通信状態を確認して再度お試しください。</div>';toast("地名検索に失敗しました")}finally{$("searchBtn").disabled=false}}
+$("fileInput").addEventListener("change",e=>loadFile(e.target.files[0]));$("analyzeBtn").addEventListener("click",analyze);$("searchBtn").addEventListener("click",searchPlaces);$("placeQuery").addEventListener("keydown",e=>{if(e.key==="Enter")searchPlaces()});$("videoTime").addEventListener("input",updateVideoTime);$("captureBtn").addEventListener("click",async()=>{await captureVideoFrame();toast("動画フレームを取得しました。画像を解析してください")});$("clearBtn").addEventListener("click",()=>{currentFile=null;currentImage=null;currentVideo=null;$("fileInput").value="";$("previewWrap").classList.add("hidden");$("analyzeBtn").disabled=true});$("myLocationBtn").addEventListener("click",()=>{if(!navigator.geolocation){toast("このブラウザは位置情報に対応していません");return}navigator.geolocation.getCurrentPosition(p=>{showGps(p.coords.latitude,p.coords.longitude);toast("現在地を表示しました")},()=>toast("位置情報を取得できません。ブラウザの許可設定を確認してください"),{enableHighAccuracy:true,timeout:10000})});$("dropzone").addEventListener("dragover",e=>{e.preventDefault();$("dropzone").classList.add("drag")});$("dropzone").addEventListener("dragleave",()=>$("dropzone").classList.remove("drag"));$("dropzone").addEventListener("drop",e=>{e.preventDefault();$("dropzone").classList.remove("drag");loadFile(e.dataTransfer.files[0])});$("ocrText").addEventListener("input",()=>{if(!$("placeQuery").value.trim())$("placeQuery").value=$("ocrText").value.split("\n").map(s=>s.trim()).filter(s=>s.length>2).slice(0,2).join(" ")});$("helpBtn").addEventListener("click",()=>$("helpDialog").showModal());$("closeHelp").addEventListener("click",()=>$("helpDialog").close());window.addEventListener("load",initMap);
+})();
